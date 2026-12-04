@@ -343,6 +343,9 @@ td input[type=date]{min-width:130px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:20;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.18)}
 
 .ftled{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;margin-right:6px;vertical-align:middle;box-shadow:0 0 0 2px var(--surface)}
+.hastip{position:relative}
+.hastip[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:max-content;max-width:min(320px,80vw);white-space:normal;background:var(--ink);color:var(--bg);font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;line-height:1.35;padding:7px 10px;border-radius:7px;box-shadow:0 6px 18px rgba(0,0,0,.2);pointer-events:none}
+.hastip.tipr[data-tip]:hover::after{left:auto;right:0}
 .ftled.ok{background:#2d8a55}.ftled.ko{background:#d23b3b}
 .btn.ftnone{opacity:.75;cursor:default}
 .tl h3 .ftled{position:relative;top:-1px}
@@ -701,7 +704,7 @@ function quickDocs(v) {
     h += ds.length > 1 ? `<span class="btn small">${KINDS[k]} · ${ds.length}</span>` : `<a class="btn small" href="${esc(ds[0].url)}" target="_blank" rel="noopener" data-stop>${KINDS[k]} ${ICON.ext}</a>`;
   }
   const ft = ftUrl(v);
-  h += ft ? `<a class="btn small" href="${esc(ft)}" target="_blank" rel="noopener" data-stop>${ftLed(v)}Fiche tech ${ICON.ext}</a>` : `<span class="btn small ftnone">${ftLed(v)}Fiche tech</span>`;
+  h += ft ? `<a class="btn small hastip tipr" href="${esc(ft)}" target="_blank" rel="noopener" data-stop${ftTip(v)}>${ftLed(v)}Fiche tech ${ICON.ext}</a>` : `<span class="btn small ftnone hastip tipr"${ftTip(v)}>${ftLed(v)}Fiche tech</span>`;
   return h;
 }
 // Voyant FT : vert quand Claude a lu la fiche technique et rempli la fiche (case ft_lue = date de lecture), rouge sinon.
@@ -709,7 +712,8 @@ function ftState(v) {
   const d = String(v.f.ft_lue || "").trim();
   return d ? { s:"ok", t:`Fiche technique lue et reportée le ${d}` } : { s:"ko", t:"Fiche technique pas encore lue" };
 }
-function ftLed(v) { const x = ftState(v); return x.s ? `<span class="ftled ${x.s}" title="${esc(x.t)}" aria-label="${esc(x.t)}"></span>` : ""; }
+function ftLed(v) { const x = ftState(v); return x.s ? `<span class="ftled ${x.s}" aria-label="${esc(x.t)}"></span>` : ""; }
+function ftTip(v) { const x = ftState(v); return x.s ? ` data-tip="${esc(x.t)}"` : ""; }
 function ftUrl(v) { if (isUrl(v.ftFolder)) return v.ftFolder; const l = v.docs.filter(d => d.kind === "fiche_tech").sort((a,b) => b.at - a.at)[0]; return l ? l.url : ""; }
 function cardHTML(v) {
   const r = sortedReps(v), fd = v.montage || r[0]?.d;
@@ -797,7 +801,7 @@ function tilesHTML(v) {
       ${S.admin ? `<button class="btn small ghost" data-act="up-kind" data-kind="${k}">${ICON.up} Ajouter${ds.length ? " un fichier" : ""}</button>` : ""}</div>`;
   }
   const u = ftUrl(v);
-  h += `<div class="tile${u ? " has" : ""}"><div class="tl"><h3>${ftLed(v)}${KINDS.fiche_tech}</h3></div>
+  h += `<div class="tile${u ? " has" : ""}"><div class="tl"><h3 class="hastip"${ftTip(v)}>${ftLed(v)}${KINDS.fiche_tech}</h3></div>
     ${u ? `<div class="tfiles"><a class="tfile first" href="${esc(u)}" target="_blank" rel="noopener"><span>Ouvrir le dossier Drive</span>${ICON.ext}</a></div>` : `<div class="none">Pas encore de dossier</div>`}
     ${S.admin ? `<input class="folder-in" id="in-ftfolder" type="url" value="${esc(v.ftFolder)}" placeholder="Colle le lien du dossier Drive" aria-label="Lien du dossier Drive">` : ""}</div>`;
   return h;
