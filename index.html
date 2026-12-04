@@ -414,7 +414,7 @@ const SECTIONS = [
     ["adapt_kit","Adaptation du kit","long"],["notes_lum","Notes lumière","long"] ]},
   { id:"son", t:"Son", f:[
     ["regie_son","Emplacement régie"],["liaison_amplis","Info liaison amplis"],["systeme_face","Système de face"],["subs","Subs","textcheck","subs_separes","Subs séparés"],
-    ["retours","HP plateau"],["hf","Micros HF"],["tech_hf","Technicien HF confirmé ?"],["intercom","Intercom"],
+    ["retours","HP plateau"],["hf","Micros","pair","micros","Micros HF","Micros"],["tech_hf","Technicien HF confirmé ?"],["intercom","Intercom"],
     ["liaison","Liaisons plateau / régie"],["retours_loges","Retours loges + appel"],["notes_son","Notes son","long"] ]},
   { id:"video", t:"Vidéo", f:[
     ["vp","Modèle VP"],["focale","Focales disponibles"],["emplacement_vp","Emplacement VP face"],["distance_vp","Distance VP face – toile"],["liaison_video","Liaison VP – régie"],
@@ -424,7 +424,7 @@ const SECTIONS = [
     ["armoire_sechante","Armoire séchante","check"],["machine_coudre","Machine à coudre","check"],["portants","Portants"],
     ["loges","Loges","long"] ]}
 ];
-const ALLF = SECTIONS.flatMap(s => s.f.flatMap(([k,l,t,k2,l2,l3]) => t === "textcheck" ? [{ k, l: l3 ? `${l} – ${l3.toLowerCase()}` : l, t:"text" }, { k:k2, l: l3 ? `${l} – ${l2}` : l2, t:"check" }] : t === "checkdate" ? [{ k, l, t:"check" }, { k:k2, l:l2, t:"date" }] : [{ k, l, t: t || "text" }]));
+const ALLF = SECTIONS.flatMap(s => s.f.flatMap(([k,l,t,k2,l2,l3]) => t === "textcheck" ? [{ k, l: l3 ? `${l} – ${l3.toLowerCase()}` : l, t:"text" }, { k:k2, l: l3 ? `${l} – ${l2}` : l2, t:"check" }] : t === "pair" ? [{ k, l:l2, t:"text" }, { k:k2, l:l3, t:"text" }] : t === "checkdate" ? [{ k, l, t:"check" }, { k:k2, l:l2, t:"date" }] : [{ k, l, t: t || "text" }]));
 const LABEL = Object.fromEntries(ALLF.map(x => [x.k, x.l])); LABEL.notes_echanges = "Notes d'échanges"; LABEL.contacts = "Contacts";
 const KINDS = { planning:"Planning", plan_feu:"Plan de feu", calcul_video:"Calcul vidéo", fiche_tech:"Fiche technique & plans", autre:"Document" };
 const UNSURE = /\?|à confirmer|a confirmer|à voir|en attente|à discuter|à préciser|à valider/i;
@@ -815,6 +815,10 @@ function fieldHTML(k, l, t, val, k2, l2, l3) {
     return `<div class="field long cd"><div class="cdw"><span class="dot ${val === true ? "ok" : ""}"></span>
       <span class="tog"><input type="checkbox" id="f-${k}" data-k="${k}" data-fixed="1" ${val === true ? "checked" : ""} >${esc(l)}</span>
       <label class="cdate" for="f-${k2}">${esc(l2)} <input type="date" id="f-${k2}" data-k="${k2}" value="${esc(d2)}" ></label></div></div>`; }
+  if (t === "pair") { const v2 = (S.venues.get(S.route) || { f:{} }).f[k2] || "";
+    return `<div class="field tc"><label for="f-${k}"><span class="dot ${st(val || v2)}"></span>${esc(l)}</label><div class="tcw">
+      <span class="tcsub">${esc(l2)}</span><textarea class="one" rows="1" id="f-${k}" data-k="${k}">${esc(val)}</textarea>
+      <span class="tcsub">${esc(l3)}</span><textarea class="one" rows="1" id="f-${k2}" data-k="${k2}">${esc(v2)}</textarea></div></div>`; }
   if (t === "textcheck") { const v2 = (S.venues.get(S.route) || { f:{} }).f[k2];
     return `<div class="field tc"><label for="f-${k}"><span class="dot ${s}"></span>${esc(l)}</label><div class="tcw">
       ${l3 ? `<span class="tcsub">${esc(l3)}</span>` : ""}<textarea class="one" rows="1" id="f-${k}" data-k="${k}">${esc(val)}</textarea>
@@ -943,7 +947,7 @@ function refresh() {
   });
   const co = view.querySelector("[data-calcout]"); if (co) co.innerHTML = calcOut(v);
 }
-function setDot(el) { const d = el.closest(".field")?.querySelector(".dot"); if (d) d.className = "dot " + st(el.type === "checkbox" ? el.checked : el.value); }
+function setDot(el) { const f = el.closest(".field"), d = f?.querySelector(".dot"); if (!d) return; const tas = el.type === "checkbox" ? [] : [...f.querySelectorAll("textarea")]; d.className = "dot " + st(el.type === "checkbox" ? el.checked : tas.length > 1 ? tas.map(t => t.value).filter(Boolean).join(" ") : el.value); }
 function readContacts() { return [...view.querySelectorAll("[data-contact]")].map(c => { const o = {}; c.querySelectorAll("[data-ck]").forEach(i => o[i.dataset.ck] = i.value.trim()); return o; }); }
 
 /* ---------- Événements ---------- */
