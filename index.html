@@ -704,19 +704,12 @@ function quickDocs(v) {
   h += ft ? `<a class="btn small" href="${esc(ft)}" target="_blank" rel="noopener" data-stop>${ftLed(v)}Fiche tech ${ICON.ext}</a>` : `<span class="btn small ftnone">${ftLed(v)}Fiche tech</span>`;
   return h;
 }
-// Voyant FT : "ok" (fichiers présents), "ko" (rien), "" (inconnu : dossier inaccessible ou serveur pas à jour)
+// Voyant FT : vert quand Claude a lu la fiche technique et rempli la fiche (case ft_lue = date de lecture), rouge sinon.
 function ftState(v) {
-  const docs = v.docs.filter(d => d.kind === "fiche_tech");
-  if (isUrl(v.ftFolder)) {
-    if (Array.isArray(v.ftFiles)) {
-      const n = v.ftFiles.length + docs.length;
-      return n ? { s:"ok", t:`${n} fichier${n > 1 ? "s" : ""} : ${[...v.ftFiles, ...docs.map(d => d.name)].slice(0, 12).join(", ")}${n > 12 ? "…" : ""}` } : { s:"ko", t:"Le dossier est vide" };
-    }
-    return docs.length ? { s:"ok", t:`${docs.length} fichier${docs.length > 1 ? "s" : ""}` } : { s:"", t:"" };
-  }
-  return docs.length ? { s:"ok", t:docs.map(d => d.name).join(", ") } : { s:"ko", t:"Aucune fiche technique" };
+  const d = String(v.f.ft_lue || "").trim();
+  return d ? { s:"ok", t:`Fiche technique lue et reportée le ${d}` } : { s:"ko", t:"Fiche technique pas encore lue" };
 }
-function ftLed(v) { const x = ftState(v); return x.s ? `<span class="ftled ${x.s}" title="${esc(x.t)}" aria-label="${esc(x.s === "ok" ? "Fiche technique présente" : "Pas de fiche technique")}"></span>` : ""; }
+function ftLed(v) { const x = ftState(v); return x.s ? `<span class="ftled ${x.s}" title="${esc(x.t)}" aria-label="${esc(x.t)}"></span>` : ""; }
 function ftUrl(v) { if (isUrl(v.ftFolder)) return v.ftFolder; const l = v.docs.filter(d => d.kind === "fiche_tech").sort((a,b) => b.at - a.at)[0]; return l ? l.url : ""; }
 function cardHTML(v) {
   const r = sortedReps(v), fd = v.montage || r[0]?.d;
