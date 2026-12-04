@@ -705,7 +705,7 @@ function quickDocs(v) {
     h += ds.length > 1 ? `<span class="btn small">${KINDS[k]} · ${ds.length}</span>` : `<a class="btn small" href="${esc(ds[0].url)}" target="_blank" rel="noopener" data-stop>${KINDS[k]} ${ICON.ext}</a>`;
   }
   const ft = ftUrl(v);
-  h += ft ? `<a class="btn small hastip tipr" href="${esc(ft)}" target="_blank" rel="noopener" data-stop${ftTip(v)}>${ftLed(v)}Fiche tech ${ICON.ext}</a>` : `<span class="btn small ftnone hastip tipr"${ftTip(v)}>${ftLed(v)}Fiche tech</span>`;
+  h += ft ? `<a class="btn small hastip tipr" href="${esc(ft)}" target="_blank" rel="noopener" data-stop${ftTip(v)}>${ftLed(v)}Fiche tech ${ICON.ext}</a>` : S.admin ? `<span class="btn small ftnone hastip tipr"${ftTip(v)}>${ftLed(v)}Fiche tech</span>` : "";
   return h;
 }
 // Voyant FT : vert quand Claude a lu la fiche technique et rempli la fiche (case ft_lue = date de lecture), rouge sinon.
@@ -713,8 +713,8 @@ function ftState(v) {
   const d = String(v.f.ft_lue || "").trim();
   return d ? { s:"ok", t:`Fiche technique lue et reportée le ${d}` } : { s:"ko", t:"Fiche technique pas encore lue" };
 }
-function ftLed(v) { const x = ftState(v); return x.s ? `<span class="ftled ${x.s}" aria-label="${esc(x.t)}"></span>` : ""; }
-function ftTip(v) { const x = ftState(v); return x.s ? ` data-tip="${esc(x.t)}"` : ""; }
+function ftLed(v) { if (!S.admin) return ""; const x = ftState(v); return x.s ? `<span class="ftled ${x.s}" aria-label="${esc(x.t)}"></span>` : ""; }
+function ftTip(v) { if (!S.admin) return ""; const x = ftState(v); return x.s ? ` data-tip="${esc(x.t)}"` : ""; }
 function ftUrl(v) { if (isUrl(v.ftFolder)) return v.ftFolder; const l = v.docs.filter(d => d.kind === "fiche_tech").sort((a,b) => b.at - a.at)[0]; return l ? l.url : ""; }
 function cardHTML(v) {
   const r = sortedReps(v), fd = v.montage || r[0]?.d;
