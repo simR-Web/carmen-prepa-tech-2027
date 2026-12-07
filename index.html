@@ -376,6 +376,27 @@ td input[type=date]{min-width:130px}
 .contact .ln input{flex:1}
 .contact .ln{gap:6px}
 .top{padding-top:20px}
+.rbar{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.pval{display:none}
+.pdate{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff !important}
+  .role,.rbar,.toast,#panel,.eyebrow{display:none !important}
+  .top{padding-top:0;border:0}
+  .top h1{font-size:24px}
+  .rtitle{margin-top:6px}
+  .rsel{display:none !important}
+  .pval{display:inline}
+  .pdate{display:block;font-size:12px;color:#555;margin:2px 0 8px}
+  .rwrap{border:0;background:none;overflow:visible}
+  .rtable tr{break-inside:avoid}
+  .rtable td,.rtable th{padding:4px 8px}
+  .rhint,.credit{display:none !important}
+  .rtallies{margin:6px 0 2px}
+  .rtally b{background:none}
+  a{color:inherit;text-decoration:none}
+}
 </style>
 
 </head><body>
@@ -472,6 +493,7 @@ const ICON = {
   ext:'<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3h4v4M13 3 7 9M11 9.5V13H3V5h3.5"/></svg>',
   up:'<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 11V3M4.5 6.5 8 3l3.5 3.5M3 13h10"/></svg>',
   plus:'<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3v10M3 8h10"/></svg>',
+  dl:'<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>',
   back:'<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 3 5 8l5 5"/></svg>'
 };
 
@@ -709,18 +731,20 @@ function listHTML() {
   }
   return h + (month ? `</div>` : "") + `</div>`;
 }
+function stampPrint() { const el = $("#pdate"); if (el) el.textContent = "Édité le " + new Date().toLocaleString("fr-FR", { weekday:"long", day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit" }); }
+window.addEventListener("beforeprint", stampPrint);
 function regiesHTML() {
   const vs = [...S.venues.values()].sort((a,b) => firstDate(a) < firstDate(b) ? -1 : 1);
   const span = v => { const r = sortedReps(v), a = v.montage || r[0]?.d, b = r.length ? r[r.length-1].d : ""; if (!a) return "Dates à préciser";
     const o = {day:"numeric",month:"short"}; return a === b || !b ? fmt(a,o) : fmt(a,o) + " → " + fmt(b,o); };
   const cell = (v, k, opts) => S.admin
-    ? `<select class="rsel" data-rk="${esc(v.id)}|${k}" aria-label="${esc(v.ville)}"><option value="">—</option>${opts.map(o => `<option ${v.f[k] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`
+    ? `<select class="rsel" data-rk="${esc(v.id)}|${k}" aria-label="${esc(v.ville)}"><option value="">—</option>${opts.map(o => `<option ${v.f[k] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select><span class="pval crewval${v.f[k] ? "" : " vide"}">${esc(v.f[k] || "À définir")}</span>`
     : `<span class="crewval${v.f[k] ? "" : " vide"}">${esc(v.f[k] || "À définir")}</span>`;
   const count = (k, o) => vs.filter(v => v.f[k] === o).length;
   const tally = CREW.map(([k, l, opts]) => `<div class="rtally"><span>${esc(l)}</span>${opts.map(o => `<b>${esc(o)} <em>${count(k,o)}</em></b>`).join("")}${vs.some(v => !v.f[k]) ? `<b class="vide">À définir <em>${vs.filter(v => !v.f[k]).length}</em></b>` : ""}</div>`).join("");
-  return `<a class="back" href="#" data-act="home">${ICON.back} Tous les lieux</a>
-  <h2 class="rtitle">Régisseurs par ville</h2>
-  <p class="hint">${S.admin ? "Choisis le régisseur dans chaque case : c'est enregistré tout de suite, et la fiche de la ville est mise à jour." : "Qui assure la lumière et le son sur chaque date de la tournée."}</p>
+  return `<div class="rbar"><a class="back" href="#" data-act="home">${ICON.back} Tous les lieux</a><button class="btn small" data-act="print">${ICON.dl} PDF</button></div>
+  <h2 class="rtitle">Régisseurs par ville</h2><p class="pdate" id="pdate"></p>
+  <p class="hint rhint">${S.admin ? "Choisis le régisseur dans chaque case : c'est enregistré tout de suite, et la fiche de la ville est mise à jour." : "Qui assure la lumière et le son sur chaque date de la tournée."}</p>
   <div class="rtallies">${tally}</div>
   <div class="scroll rwrap"><table class="rtable"><thead><tr><th>Ville</th><th>Dates</th><th>Régie lumière</th><th>Régie son</th></tr></thead><tbody>
   ${vs.map(v => `<tr><td><a class="rcity" href="#lieu-${esc(v.id)}">${esc(v.ville)}</a><div class="hint">${esc(v.salle || "")}</div></td><td class="day">${esc(span(v))}</td><td>${cell(v, CREW[0][0], CREW[0][2])}</td><td>${cell(v, CREW[1][0], CREW[1][2])}</td></tr>`).join("")}
@@ -978,7 +1002,7 @@ function readContacts() { return [...view.querySelectorAll("[data-contact]")].ma
 
 /* ---------- Événements ---------- */
 view.addEventListener("input", e => {
-  if (e.target.dataset && e.target.dataset.rk) { const [vid, key] = e.target.dataset.rk.split("|"), v = S.venues.get(vid); if (!v || !S.admin) return; v.f[key] = e.target.value; queueField(vid, key, e.target.value); const t = view.querySelector(".rtallies"); if (t) { const tmp = document.createElement("div"); tmp.innerHTML = regiesHTML(); t.replaceWith(tmp.querySelector(".rtallies")); } return; }
+  if (e.target.dataset && e.target.dataset.rk) { const [vid, key] = e.target.dataset.rk.split("|"), v = S.venues.get(vid); if (!v || !S.admin) return; v.f[key] = e.target.value; queueField(vid, key, e.target.value); const pv = e.target.nextElementSibling; if (pv) { pv.textContent = e.target.value || "À définir"; pv.classList.toggle("vide", !e.target.value); } const t = view.querySelector(".rtallies"); if (t) { const tmp = document.createElement("div"); tmp.innerHTML = regiesHTML(); t.replaceWith(tmp.querySelector(".rtallies")); } return; }
   const el = e.target, id = S.route; if (!id) return;
   if (el.id && el.id.startsWith("calc-")) { const o = view.querySelector("[data-calcout]"); if (o) o.innerHTML = calcOut(); if (S.admin && el.dataset.k) queueField(id, el.dataset.k, el.value); return; }
   if (el.dataset.k) {
@@ -1024,6 +1048,7 @@ document.addEventListener("click", async e => {
   const act = t.dataset.act, id = S.route, v = id && S.venues.get(id);
   switch (act) {
     case "home": e.preventDefault(); go(null); break;
+    case "print": { stampPrint(); const t = document.title; document.title = "Carmen 2027 – Régisseurs par ville"; window.print(); setTimeout(() => document.title = t, 1000); break; }
     case "reload": S.err = ""; render(); load(true); break;
     case "who": S.panel = { type:"who" }; renderPanel(); $("#who-in")?.focus(); break;
     case "login": S.panel = { type:"login" }; renderPanel(); $("#code-in")?.focus(); break;
