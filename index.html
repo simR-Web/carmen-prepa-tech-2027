@@ -113,10 +113,6 @@ h1 em{font-style:normal;color:inherit}
 
 /* Fiche lieu */
 .rtitle{font-family:var(--serif, inherit);font-size:30px;margin:14px 0 4px}
-.rtallies{display:flex;flex-wrap:wrap;gap:10px 28px;margin:14px 0 6px}
-.rtally{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:600}
-.rtally b{font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
-.rtally b em{font-style:normal;color:var(--muted);margin-left:2px}.rtally b.vide{color:var(--muted)}
 .rwrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-top:12px}
 .rtable td{vertical-align:middle}.rcity{font-weight:700;color:var(--ink);text-decoration:none}.rcity:hover{text-decoration:underline}
 .rsel{border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:var(--bg);font-size:14px;color:var(--ink);font-weight:600;min-width:110px}
@@ -393,8 +389,6 @@ td input[type=date]{min-width:130px}
   .rtable tr{break-inside:avoid}
   .rtable td,.rtable th{padding:4px 8px}
   .rhint,.credit{display:none !important}
-  .rtallies{margin:6px 0 2px}
-  .rtally b{background:none}
   a{color:inherit;text-decoration:none}
 }
 </style>
@@ -740,12 +734,9 @@ function regiesHTML() {
   const cell = (v, k, opts) => S.admin
     ? `<select class="rsel" data-rk="${esc(v.id)}|${k}" aria-label="${esc(v.ville)}"><option value="">—</option>${opts.map(o => `<option ${v.f[k] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select><span class="pval crewval${v.f[k] ? "" : " vide"}">${esc(v.f[k] || "À définir")}</span>`
     : `<span class="crewval${v.f[k] ? "" : " vide"}">${esc(v.f[k] || "À définir")}</span>`;
-  const count = (k, o) => vs.filter(v => v.f[k] === o).length;
-  const tally = CREW.map(([k, l, opts]) => `<div class="rtally"><span>${esc(l)}</span>${opts.map(o => `<b>${esc(o)} <em>${count(k,o)}</em></b>`).join("")}${vs.some(v => !v.f[k]) ? `<b class="vide">À définir <em>${vs.filter(v => !v.f[k]).length}</em></b>` : ""}</div>`).join("");
   return `<div class="rbar"><a class="back" href="#" data-act="home">${ICON.back} Tous les lieux</a><button class="btn small" data-act="print">${ICON.dl} PDF</button></div>
   <h2 class="rtitle">Régisseurs par ville</h2><p class="pdate" id="pdate"></p>
   <p class="hint rhint">${S.admin ? "Choisis le régisseur dans chaque case : c'est enregistré tout de suite, et la fiche de la ville est mise à jour." : "Qui assure la lumière et le son sur chaque date de la tournée."}</p>
-  <div class="rtallies">${tally}</div>
   <div class="scroll rwrap"><table class="rtable"><thead><tr><th>Ville</th><th>Dates</th><th>Régie lumière</th><th>Régie son</th></tr></thead><tbody>
   ${vs.map(v => `<tr><td><a class="rcity" href="#lieu-${esc(v.id)}">${esc(v.ville)}</a><div class="hint">${esc(v.salle || "")}</div></td><td class="day">${esc(span(v))}</td><td>${cell(v, CREW[0][0], CREW[0][2])}</td><td>${cell(v, CREW[1][0], CREW[1][2])}</td></tr>`).join("")}
   </tbody></table></div>`;
@@ -1002,7 +993,7 @@ function readContacts() { return [...view.querySelectorAll("[data-contact]")].ma
 
 /* ---------- Événements ---------- */
 view.addEventListener("input", e => {
-  if (e.target.dataset && e.target.dataset.rk) { const [vid, key] = e.target.dataset.rk.split("|"), v = S.venues.get(vid); if (!v || !S.admin) return; v.f[key] = e.target.value; queueField(vid, key, e.target.value); const pv = e.target.nextElementSibling; if (pv) { pv.textContent = e.target.value || "À définir"; pv.classList.toggle("vide", !e.target.value); } const t = view.querySelector(".rtallies"); if (t) { const tmp = document.createElement("div"); tmp.innerHTML = regiesHTML(); t.replaceWith(tmp.querySelector(".rtallies")); } return; }
+  if (e.target.dataset && e.target.dataset.rk) { const [vid, key] = e.target.dataset.rk.split("|"), v = S.venues.get(vid); if (!v || !S.admin) return; v.f[key] = e.target.value; queueField(vid, key, e.target.value); const pv = e.target.nextElementSibling; if (pv) { pv.textContent = e.target.value || "À définir"; pv.classList.toggle("vide", !e.target.value); } return; }
   const el = e.target, id = S.route; if (!id) return;
   if (el.id && el.id.startsWith("calc-")) { const o = view.querySelector("[data-calcout]"); if (o) o.innerHTML = calcOut(); if (S.admin && el.dataset.k) queueField(id, el.dataset.k, el.value); return; }
   if (el.dataset.k) {
