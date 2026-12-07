@@ -112,6 +112,15 @@ h1 em{font-style:normal;color:inherit}
 .notice{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:10px 14px;font-size:14px;margin-top:12px}
 
 /* Fiche lieu */
+.rtitle{font-family:var(--serif, inherit);font-size:30px;margin:14px 0 4px}
+.rtallies{display:flex;flex-wrap:wrap;gap:10px 28px;margin:14px 0 6px}
+.rtally{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:600}
+.rtally b{font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.rtally b em{font-style:normal;color:var(--muted);margin-left:2px}.rtally b.vide{color:var(--muted)}
+.rwrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-top:12px}
+.rtable td{vertical-align:middle}.rcity{font-weight:700;color:var(--ink);text-decoration:none}.rcity:hover{text-decoration:underline}
+.rsel{border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:var(--bg);font-size:14px;color:var(--ink);font-weight:600;min-width:110px}
+.tbtns{display:flex;gap:8px;flex-wrap:wrap}
 .back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;margin-top:20px}
 .back:hover{color:var(--ink)}
 .vhead{padding-block:14px 18px;display:grid;gap:4px}
@@ -656,7 +665,8 @@ function go(id) { const h = id ? "#lieu-" + id : ""; if (location.hash !== h) { 
 function routeFromHash() { const m = /^#lieu-([A-Za-z0-9_\-]+)$/.exec(location.hash); return m ? m[1] : null; }
 S.route = routeFromHash();
 window.addEventListener("popstate", () => { S.route = routeFromHash(); S.ask = null; render(); });
-window.addEventListener("hashchange", () => { const r = routeFromHash(); if (r !== S.route) { S.route = r; S.ask = null; render(); window.scrollTo(0, 0); } });
+window.addEventListener("hashchange", () => { const r = routeFromHash(); if (r !== S.route || isRegies() !== S.wasRegies) { S.route = r; S.ask = null; render(); window.scrollTo(0, 0); } });
+const isRegies = () => location.hash === "#regies";
 
 function lockAll() {
   if (!LECTURE) return;
@@ -668,7 +678,9 @@ function render() {
   renderRole(); renderPanel();
   if (!S.data) { view.innerHTML = S.err ? `<div class="empty"><strong>Impossible de charger la tournée</strong>${esc(S.err)}<div style="margin-top:12px"><button class="btn" data-act="reload">Réessayer</button></div></div>` : `<div class="empty"><strong>Chargement de la tournée…</strong>Les dates et les fiches lieux arrivent.</div>`; return; }
   if (S.route !== OPEN_FOR) { OPEN = new Set(); OPEN_FOR = S.route; }
+  S.wasRegies = !S.route && isRegies();
   if (S.route && S.venues.get(S.route)) view.innerHTML = detailHTML(S.route, S.venues.get(S.route));
+  else if (S.wasRegies) { S.route = null; view.innerHTML = regiesHTML(); }
   else { S.route = null; view.innerHTML = listHTML(); }
 }
 window.__ok1 = true;
@@ -688,7 +700,7 @@ function listHTML() {
     <div class="stat"><b>${ds.length ? esc(fmt(ds[0],{day:"numeric",month:"short"})) + " → " + esc(fmt(ds[ds.length-1],{day:"numeric",month:"short",year:"numeric"})) : "–"}</b><span>période</span></div>
     <div class="stat"><b>${next ? esc(next.ville) + " · " + esc(fmt(next.d,{day:"numeric",month:"short"})) : "–"}</b><span>prochaine représentation</span></div></div>
   <div class="toolbar"><span class="hint">Dates à jour en direct depuis le planning. ${LECTURE ? "Version consultation." : "Chacun peut compléter les fiches : tout est enregistré automatiquement."}</span>
-    ${S.admin ? `<button class="btn" data-act="add-venue">${ICON.plus} Ajouter un lieu</button>` : ""}</div>`;
+    <span class="tbtns"><a class="btn" href="#regies">Régisseurs par ville</a>${S.admin ? `<button class="btn" data-act="add-venue">${ICON.plus} Ajouter un lieu</button>` : ""}</span></div>`;
   if (S.ask === "add-venue") h += `<form class="import ask" id="venue-form"><h3>Nouveau lieu</h3><div class="confirm"><input id="nv-ville" class="folder-in" style="max-width:220px" placeholder="Ville"><input id="nv-salle" class="folder-in" style="max-width:280px" placeholder="Salle"><button class="btn primary" type="submit">Ajouter</button><button class="btn" type="button" data-act="cancel">Annuler</button></div><p class="hint">Pour qu'il ait ses dates, ajoute aussi la ville dans l'onglet INFOS du planning.</p></form>`;
   let month = ""; h += `<div>`;
   for (const v of vs) {
@@ -697,6 +709,23 @@ function listHTML() {
     h += cardHTML(v);
   }
   return h + (month ? `</div>` : "") + `</div>`;
+}
+function regiesHTML() {
+  const vs = [...S.venues.values()].sort((a,b) => firstDate(a) < firstDate(b) ? -1 : 1);
+  const span = v => { const r = sortedReps(v), a = v.montage || r[0]?.d, b = r.length ? r[r.length-1].d : ""; if (!a) return "Dates à préciser";
+    const o = {day:"numeric",month:"short"}; return a === b || !b ? fmt(a,o) : fmt(a,o) + " → " + fmt(b,o); };
+  const cell = (v, k, opts) => S.admin
+    ? `<select class="rsel" data-rk="${esc(v.id)}|${k}" aria-label="${esc(v.ville)}"><option value="">—</option>${opts.map(o => `<option ${v.f[k] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`
+    : `<span class="crewval${v.f[k] ? "" : " vide"}">${esc(v.f[k] || "À définir")}</span>`;
+  const count = (k, o) => vs.filter(v => v.f[k] === o).length;
+  const tally = CREW.map(([k, l, opts]) => `<div class="rtally"><span>${esc(l)}</span>${opts.map(o => `<b>${esc(o)} <em>${count(k,o)}</em></b>`).join("")}${vs.some(v => !v.f[k]) ? `<b class="vide">À définir <em>${vs.filter(v => !v.f[k]).length}</em></b>` : ""}</div>`).join("");
+  return `<a class="back" href="#" data-act="home">${ICON.back} Tous les lieux</a>
+  <h2 class="rtitle">Régisseurs par ville</h2>
+  <p class="hint">${S.admin ? "Choisis le régisseur dans chaque case : c'est enregistré tout de suite, et la fiche de la ville est mise à jour." : "Qui assure la lumière et le son sur chaque date de la tournée."}</p>
+  <div class="rtallies">${tally}</div>
+  <div class="scroll rwrap"><table class="rtable"><thead><tr><th>Ville</th><th>Dates</th><th>Régie lumière</th><th>Régie son</th></tr></thead><tbody>
+  ${vs.map(v => `<tr><td><a class="rcity" href="#lieu-${esc(v.id)}">${esc(v.ville)}</a><div class="hint">${esc(v.salle || "")}</div></td><td class="day">${esc(span(v))}</td><td>${cell(v, CREW[0][0], CREW[0][2])}</td><td>${cell(v, CREW[1][0], CREW[1][2])}</td></tr>`).join("")}
+  </tbody></table></div>`;
 }
 function quickDocs(v) {
   let h = "";
@@ -950,6 +979,7 @@ function readContacts() { return [...view.querySelectorAll("[data-contact]")].ma
 
 /* ---------- Événements ---------- */
 view.addEventListener("input", e => {
+  if (e.target.dataset && e.target.dataset.rk) { const [vid, key] = e.target.dataset.rk.split("|"), v = S.venues.get(vid); if (!v || !S.admin) return; v.f[key] = e.target.value; queueField(vid, key, e.target.value); const t = view.querySelector(".rtallies"); if (t) { const tmp = document.createElement("div"); tmp.innerHTML = regiesHTML(); t.replaceWith(tmp.querySelector(".rtallies")); } return; }
   const el = e.target, id = S.route; if (!id) return;
   if (el.id && el.id.startsWith("calc-")) { const o = view.querySelector("[data-calcout]"); if (o) o.innerHTML = calcOut(); if (S.admin && el.dataset.k) queueField(id, el.dataset.k, el.value); return; }
   if (el.dataset.k) {
