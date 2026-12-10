@@ -725,8 +725,14 @@ function listHTML() {
   }
   return h + (month ? `</div>` : "") + `</div>`;
 }
-function stampPrint() { const el = $("#pdate"); if (el) el.textContent = "Édité le " + new Date().toLocaleString("fr-FR", { weekday:"long", day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit" }); }
+let TITLE_BEFORE_PRINT = null;
+function stampPrint() { const el = $("#pdate"); if (!el) return;
+  const d = new Date(), p2 = n => String(n).padStart(2, "0");
+  if (TITLE_BEFORE_PRINT === null) TITLE_BEFORE_PRINT = document.title;
+  document.title = `Les Voix de Carmen_Répartition régie_${p2(d.getDate())}-${p2(d.getMonth() + 1)}-${d.getFullYear()}`;
+  el.textContent = "Édité le " + new Date().toLocaleString("fr-FR", { weekday:"long", day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit" }); }
 window.addEventListener("beforeprint", stampPrint);
+window.addEventListener("afterprint", () => { if (TITLE_BEFORE_PRINT !== null) { document.title = TITLE_BEFORE_PRINT; TITLE_BEFORE_PRINT = null; } });
 function regiesHTML() {
   const vs = [...S.venues.values()].sort((a,b) => firstDate(a) < firstDate(b) ? -1 : 1);
   const span = v => { const r = sortedReps(v), a = v.montage || r[0]?.d, b = r.length ? r[r.length-1].d : ""; if (!a) return "Dates à préciser";
@@ -1039,7 +1045,7 @@ document.addEventListener("click", async e => {
   const act = t.dataset.act, id = S.route, v = id && S.venues.get(id);
   switch (act) {
     case "home": e.preventDefault(); go(null); break;
-    case "print": { stampPrint(); const t = document.title; document.title = "Carmen 2027 – Régisseurs par ville"; window.print(); setTimeout(() => document.title = t, 1000); break; }
+    case "print": { stampPrint(); window.print(); break; }
     case "reload": S.err = ""; render(); load(true); break;
     case "who": S.panel = { type:"who" }; renderPanel(); $("#who-in")?.focus(); break;
     case "login": S.panel = { type:"login" }; renderPanel(); $("#code-in")?.focus(); break;
