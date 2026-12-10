@@ -679,7 +679,9 @@ document.addEventListener("submit", async e => {
 /* ---------- Routage ---------- */
 function go(id) { const h = id ? "#lieu-" + id : ""; if (location.hash !== h) { if (h) location.hash = h; else history.pushState(null, "", location.pathname + location.search); } S.route = id; S.ask = null; render(); window.scrollTo(0, 0); }
 function routeFromHash() { const m = /^#lieu-([A-Za-z0-9_\-]+)$/.exec(location.hash); return m ? m[1] : null; }
-S.route = routeFromHash();
+// Au démarrage, toujours l'accueil (liste des lieux et dates), même si l'appli rouvre la dernière page vue.
+if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+S.route = null;
 window.addEventListener("popstate", () => { S.route = routeFromHash(); S.ask = null; render(); });
 window.addEventListener("hashchange", () => { const r = routeFromHash(); if (r !== S.route || isRegies() !== S.wasRegies) { S.route = r; S.ask = null; render(); window.scrollTo(0, 0); } });
 const isRegies = () => location.hash === "#regies";
