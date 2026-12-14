@@ -1073,12 +1073,16 @@ document.addEventListener("click", async e => {
       try {
         if (kind === "fiche_tech") { await run("adminSetFolder", S.code, id, url); toast("Dossier Drive enregistré."); }
         else { await run("adminAddLink", S.code, id, kind, name || KINDS[kind], url); toast("Lien ajouté."); }
-        await load(false); patchBlock("docs", docsHTML(S.venues.get(id)));
+        load(false);
       } catch (err) { toast(errMsg(err)); }
       break;
     }
     case "del-doc": S.ask = "doc:" + t.dataset.url; patchBlock("docs", docsHTML(v)); break;
-    case "del-doc-yes": { S.ask = null; try { await run("adminDeleteDoc", S.code, id, t.dataset.url); toast("Document supprimé."); await load(false); patchBlock("docs", docsHTML(S.venues.get(id))); } catch (err) { toast(errMsg(err)); } break; }
+    case "del-doc-yes": { S.ask = null; const url = t.dataset.url, before = v.docs.slice();
+      v.docs = v.docs.filter(d => d.url !== url); patchBlock("docs", docsHTML(v)); patchBlock("tiles", tilesHTML(v)); saveState("Suppression…");
+      try { await run("adminDeleteDoc", S.code, id, url); saveState("Enregistré"); saveCache(); load(false); }
+      catch (err) { v.docs = before; patchBlock("docs", docsHTML(v)); patchBlock("tiles", tilesHTML(v)); saveState(""); toast(errMsg(err)); }
+      break; }
     case "del-venue": S.ask = "venue"; view.querySelector('[data-block="del"]').innerHTML = delHTML(v); break;
     case "del-venue-yes": try { await run("adminDeleteVenue", S.code, id); toast(`${v.ville} supprimé.`); await load(false); go(null); } catch (err) { toast(errMsg(err)); } break;
   }
@@ -1092,11 +1096,13 @@ $("#file-up").addEventListener("change", async e => {
     saveState(`Envoi de ${f.name}…`);
     try {
       const b64 = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = ko; r.readAsDataURL(f); });
-      await run("adminUpload", S.code, id, kind, f.name, f.type || "application/octet-stream", b64);
+      const res = await run("adminUpload", S.code, id, kind, f.name, f.type || "application/octet-stream", b64);
+      const v = S.venues.get(id);
+      if (v && res && res.url) { v.docs = v.docs.filter(d => d.url !== res.url); v.docs.push({ kind: res.kind || kind, name: res.name || f.name, url: res.url, at: res.at || Date.now() }); patchBlock("tiles", tilesHTML(v)); patchBlock("docs", docsHTML(v)); saveCache(); }
       saveState("Enregistré");
     } catch (err) { toast(`« ${f.name} » : ` + errMsg(err)); saveState(""); }
   }
-  await load(false); const v = S.venues.get(id); if (v) { patchBlock("tiles", tilesHTML(v)); patchBlock("docs", docsHTML(v)); }
+  load(false); // mise à jour complète en arrière-plan, sans bloquer l'affichage
 });
 
 if (loadFromCache()) load(false); else { render(); load(true); }
