@@ -912,8 +912,10 @@ function docsHTML(v) {
     <div class="r"><input id="lnk-url" type="url" placeholder="…ou colle un lien Drive" aria-label="Lien"><input id="lnk-name" type="text" placeholder="Nom affiché" aria-label="Nom affiché"><button class="btn" data-act="add-link">Ajouter le lien</button></div></div>`;
 }
 // 2 numéros par contact, enregistrés dans la même case « tel » séparés par « / »
-function splitTel(t) { const p = String(t || "").split(/\s*\/\s*/); return [p[0] || "", p.slice(1).join(" / ")]; }
-function telHref(t) { const n = String(t || "").replace(/[^\d+]/g, ""); return n.length >= 6 ? "tel:" + (n.length === 9 && !n.startsWith("0") && !n.startsWith("+") ? "0" + n : n) : ""; }
+// Numéro français écrit en chiffres collés : on remet le 0 perdu par Google Sheets et on espace par paires (06 12 34 56 78)
+function fmtTel(t) { t = String(t || "").trim(); if (/^\d{9}$/.test(t) && t[0] !== "0") t = "0" + t; return /^0\d{9}$/.test(t) ? t.replace(/(\d{2})(?=\d)/g, "$1 ") : t; }
+function splitTel(t) { const p = String(t || "").split(/\s*\/\s*/); return [fmtTel(p[0]), fmtTel(p.slice(1).join(" / "))]; }
+function telHref(t) { const n = String(t || "").replace(/\(0\)/g, "").replace(/[^\d+]/g, ""); return n.length >= 6 ? "tel:" + (n.length === 9 && !n.startsWith("0") && !n.startsWith("+") ? "0" + n : n) : ""; }
 function telBtns(t) { const h = telHref(t); return h ? `<a class="call" href="${h}" aria-label="Appeler ${esc(t)}">${ICON.phone} Appeler</a><button class="copy" data-copy="${esc(t)}">Copier</button>` : ""; }
 function contactsHTML(cs) {
   let h = `<div class="contacts">`;
@@ -1005,7 +1007,7 @@ function refresh() {
   const co = view.querySelector("[data-calcout]"); if (co) co.innerHTML = calcOut(v);
 }
 function setDot(el) { const f = el.closest(".field"), d = f?.querySelector(".dot"); if (!d) return; const tas = el.type === "checkbox" ? [] : [...f.querySelectorAll("textarea")]; d.className = "dot " + st(el.type === "checkbox" ? el.checked : tas.length > 1 ? tas.map(t => t.value).filter(Boolean).join(" ") : el.value); }
-function readContacts() { return [...view.querySelectorAll("[data-contact]")].map(c => { const o = {}; c.querySelectorAll("[data-ck]").forEach(i => o[i.dataset.ck] = i.value.trim()); o.tel = [...c.querySelectorAll("[data-tel]")].map(i => i.value.trim()).filter(Boolean).join(" / "); return o; }); }
+function readContacts() { return [...view.querySelectorAll("[data-contact]")].map(c => { const o = {}; c.querySelectorAll("[data-ck]").forEach(i => o[i.dataset.ck] = i.value.trim()); o.tel = [...c.querySelectorAll("[data-tel]")].map(i => fmtTel(i.value)).filter(Boolean).join(" / "); return o; }); }
 
 /* ---------- Événements ---------- */
 view.addEventListener("input", e => {
