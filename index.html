@@ -1017,7 +1017,10 @@ view.addEventListener("input", e => {
     const val = el.type === "checkbox" ? el.checked : el.value;
     if (el.type === "checkbox" && !el.dataset.fixed) el.nextSibling.textContent = val ? "Oui" : "Non";
     setDot(el); queueField(id, el.dataset.k, val);
-  } else if (el.dataset.ck || el.dataset.tel) queueContacts(id);
+  } else if (el.dataset.ck || el.dataset.tel) {
+    if (el.dataset.tel) { const ln = el.closest(".ln"); ln.querySelectorAll(".call,.copy").forEach(x => x.remove()); el.insertAdjacentHTML("afterend", telBtns(el.value)); }
+    queueContacts(id);
+  }
 });
 view.addEventListener("change", async e => {
   if (e.target.id === "calc-fmt") return;
