@@ -548,7 +548,7 @@ async function load(first) {
     S.venues = new Map(d.venues.map(v => [v.id, v]));
     if (S.code && !d.admin) { S.code = ""; store.set("carmen-admin", ""); }
     S.admin = !!d.admin;
-    first ? render() : refresh();
+    if (first) { render(); window.scrollTo(0, 0); } else refresh();
   } catch (e) {
     clearTimeout(slow);
     if (e.offline && S.data) { S.offline = true; renderRole(); return; }
@@ -683,6 +683,9 @@ function go(id) { const h = id ? "#lieu-" + id : ""; if (location.hash !== h) { 
 function routeFromHash() { const m = /^#lieu-([A-Za-z0-9_\-]+)$/.exec(location.hash); return m ? m[1] : null; }
 // Au démarrage, toujours l'accueil (liste des lieux et dates), même si l'appli rouvre la dernière page vue.
 if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+// …et toujours en haut de la page : le navigateur ne doit pas reprendre la position de défilement de la dernière visite.
+try { history.scrollRestoration = "manual"; } catch (e) {}
+window.scrollTo(0, 0); window.addEventListener("load", () => window.scrollTo(0, 0)); window.addEventListener("pageshow", () => window.scrollTo(0, 0));
 S.route = null;
 window.addEventListener("popstate", () => { S.route = routeFromHash(); S.ask = null; render(); });
 window.addEventListener("hashchange", () => { const r = routeFromHash(); if (r !== S.route || isRegies() !== S.wasRegies) { S.route = r; S.ask = null; render(); window.scrollTo(0, 0); } });
